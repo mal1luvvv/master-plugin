@@ -1,0 +1,31 @@
+name: Build AutoMaster Assistant (Windows)
+on:
+  push:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure
+        run: cmake -B build -A x64
+
+      - name: Build VST3 and Standalone
+        run: cmake --build build --config Release --target AutoMasterAssistant_VST3 AutoMasterAssistant_Standalone
+
+      - name: Collect
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force out | Out-Null
+          $vst = Get-ChildItem build -Recurse -Directory -Filter "*.vst3" | Select-Object -First 1
+          if (-not $vst) { throw "VST3 not found" }
+          Copy-Item -Recurse $vst.FullName out/
+          $exe = Get-ChildItem build -Recurse -Filter "AutoMaster Assistant.exe" | Select-Object -First 1
+          if ($exe) { Copy-Item $exe.FullName out/ }
+          Get-ChildItem out | Select-Object Name
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AutoMasterAssistant-Windows
+          path: out
